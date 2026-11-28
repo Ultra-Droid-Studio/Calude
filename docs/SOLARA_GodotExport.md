@@ -15,6 +15,11 @@ ile bilgisayarda çizdirilip görsel olarak kontrol edildi.
 * `SOLARA_Map.glb`: metre (3.15 stud = 1 m), 256 stud'luk karolar (her karo kendi merkezinde), 5 malzeme
   (Opak, Parlak, Neon, Cam, Su), renkler palet dokusu + köşe rengi. ~830 bin üçgen, 65 MB.
 * `SOLARA_Map.json`: yol ağı, POI'ler, doğma noktaları, bölgeler, parseller, ışıklar, tabelalar.
+* `SOLARA_Lights.glb` + `.json`: oyundaki 3D sokak lambaları (StreetLights.Place çağrısı kaydedilir: konum, yön,
+  bölgeye göre tip; yedek lamba kurulmaz) ve trafik ışıkları (SignalRenderer.Init ile aynı yerleşim: ışıklı kavşakta
+  her giriş kolunun kaldırım köşesi, durma çizgisi hizası; tip C/B/A kuralı aynı). Her model tipi bir kez saklanır,
+  her direk onu kullanan bir düğümdür. Trafik ışığı camları (Red/Yellow/Green) ayrı düğüm.
+  Not: direk yüksekliği BlockTop (oyunda ışınla zemine oturtuluyor).
 * `SOLARA_NPC_Graphs.json`: AmbientController ile aynı kurulum: TrafficGraph (şerit + kavşak bağlantıları),
   PedGraph (kaldırım grafiği) ve Entrances (bina kapıları).
 

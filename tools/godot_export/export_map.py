@@ -204,6 +204,14 @@ def run_world(lua):
     res = lua.eval("""function()
       local WG = GETSERVICE('ServerScriptService').WorldGen
       local WB = require(WG.WorldBuilder)
+      -- sokak lambaları: oyundaki 3D lamba modeli (StreetLights.glb) Godot'ta ayrı dosyada örneklenir; burada
+      -- oyunun kendi yerleştirme çağrısı (konum, yön, bölgeye göre tip) kaydedilir, eski yedek lamba kurulmaz
+      local SL = require(WG.StreetLights)
+      LAMPS = {}
+      SL.Place = function(kit, folder, cf, p, index)
+        LAMPS[#LAMPS + 1] = { Style = SL.StyleAt(p.X, p.Z), CF = cf, Index = index }
+        return true
+      end
       local r = WB.Build({ Yield = false })
       return r
     end""")()
@@ -481,6 +489,184 @@ class GLB:
             f.write(struct.pack("<II", len(self.bin), 0x004E4942) + bytes(self.bin))
 
 
+def read_glb(path):
+    b = open(path, "rb").read()
+    n = struct.unpack_from("<I", b, 12)[0]
+    d = json.loads(b[20:20 + n])
+    binoff = 20 + n + 8
+    return d, b[binoff:binoff + struct.unpack_from("<I", b, 20 + n)[0]]
+
+
+def glb_prim(d, binb, prim):
+    def acc(i):
+        a = d["accessors"][i]
+        v = d["bufferViews"][a["bufferView"]]
+        off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        ncomp = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+        fmt = {5126: "f", 5123: "H", 5125: "I", 5121: "B"}[a["componentType"]]
+        size = struct.calcsize(fmt)
+        stride = v.get("byteStride", size * ncomp)
+        return [struct.unpack_from("<%d%s" % (ncomp, fmt), binb, off + i * stride) for i in range(a["count"])]
+    pos = acc(prim["attributes"]["POSITION"])
+    nrm = acc(prim["attributes"]["NORMAL"]) if "NORMAL" in prim["attributes"] else None
+    idx = [i[0] for i in acc(prim["indices"])] if "indices" in prim else list(range(len(pos)))
+    return pos, nrm, idx
+
+
+def quat_from_R(R):
+    """R: Roblox satır düzeni 3x3 (sütunlar = sağ, yukarı, arka) -> glTF dörtlü (x, y, z, w)"""
+    m00, m01, m02, m10, m11, m12, m20, m21, m22 = R
+    tr = m00 + m11 + m22
+    if tr > 0:
+        s = math.sqrt(tr + 1) * 2
+        w, x, y, z = s / 4, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s
+    elif m00 > m11 and m00 > m22:
+        s = math.sqrt(1 + m00 - m11 - m22) * 2
+        w, x, y, z = (m21 - m12) / s, s / 4, (m01 + m10) / s, (m02 + m20) / s
+    elif m11 > m22:
+        s = math.sqrt(1 + m11 - m00 - m22) * 2
+        w, x, y, z = (m02 - m20) / s, (m01 + m10) / s, s / 4, (m12 + m21) / s
+    else:
+        s = math.sqrt(1 + m22 - m00 - m11) * 2
+        w, x, y, z = (m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, s / 4
+    n = math.sqrt(w * w + x * x + y * y + z * z)
+    return [x / n, y / n, z / n, w / n]
+
+
+def look_R(lx, lz):
+    """CFrame.lookAt(p, p + look) dönüşü (look yatay): -Z = look, Y yukarı."""
+    m = math.hypot(lx, lz) or 1.0
+    fx, fz = lx / m, lz / m
+    # right = forward x up = (fx,0,fz) x (0,1,0) = (-fz, 0, fx); back = -forward
+    rx, rz = -fz, fx
+    return [rx, 0, -fx, 0, 1, 0, rz, 0, -fz]
+
+
+def export_lights(lua, approaches, S):
+    """SOLARA_Lights.glb: oyundaki 3D sokak lambaları (StreetLights.glb, KMB3D, CC-BY-4.0) ve trafik ışıkları
+    (SOLARA_TrafficLights.glb, Kenney, CC0), oyunun koyduğu yerlerde. Her model tipi bir kez saklanır, her lamba /
+    ışık direği o modeli kullanan bir düğümdür (Godot'ta aynı ağı paylaşırlar)."""
+    g = lua.globals()
+    sld = lua.eval("function() return require(GETSERVICE('ServerScriptService').WorldGen.StreetLightData) end")()
+    tld = lua.eval("function() return require(GETSERVICE('ReplicatedStorage').Shared.TrafficLightData) end")()
+    every = lua.eval("function() return require(GETSERVICE('ReplicatedStorage').Shared.Config).World.LampLightEvery end")()
+    LAMP_SPM = 3.5   # StreetLights.STUDS_PER_METRE
+    glb = GLB()
+
+    def mat(name, rgb, metal=0.0, rough=0.8, emissive=None):
+        m = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [rgb[0], rgb[1], rgb[2], 1.0],
+                                                     "metallicFactor": metal, "roughnessFactor": rough}}
+        if emissive:
+            m["emissiveFactor"] = emissive
+        glb.materials.append(m)
+        return len(glb.materials) - 1
+
+    def srgb_lin(c):
+        return ((c / 255) / 12.92) if c / 255 <= 0.04045 else (((c / 255) + 0.055) / 1.055) ** 2.4
+
+    def lin3(r, gg, b):
+        return [srgb_lin(r), srgb_lin(gg), srgb_lin(b)]
+
+    def add_raw_mesh(name, prims):
+        """prims: [(pos list, nrm list, idx list, material)] — kaynak modelin kendi birimi"""
+        gp = []
+        for pos, nrm, idx, m in prims:
+            n = len(pos)
+            mn = [min(p[i] for p in pos) for i in range(3)]
+            mx = [max(p[i] for p in pos) for i in range(3)]
+            attrs = {"POSITION": glb.acc(b"".join(struct.pack("<3f", *p) for p in pos), 5126, n, "VEC3", mn, mx, 34962)}
+            if nrm:
+                attrs["NORMAL"] = glb.acc(b"".join(struct.pack("<3f", *v) for v in nrm), 5126, n, "VEC3", target=34962)
+            fmt, ct = ("H", 5123) if n < 65536 else ("I", 5125)
+            ind = glb.acc(struct.pack("<%d%s" % (len(idx), fmt), *idx), ct, len(idx), "SCALAR", target=34963)
+            gp.append({"attributes": attrs, "indices": ind, "material": m})
+        glb.meshes.append({"name": name, "primitives": gp})
+        return len(glb.meshes) - 1
+
+    # --- sokak lambası modelleri: direk + baş tek ağda (2 yüzey); köken direğin tabanı (Offset geri alınır)
+    sd, sb = read_glb("assets/streetlights/StreetLights.glb")
+    pole_m = mat("StreetLight_Pole", lin3(52, 54, 58), 0.6, 0.45)         # StreetLights.POLE_COLOR, Metal
+    head_m = mat("StreetLight_Lamp", lin3(170, 170, 160), 0.0, 0.5)       # LAMP_OFF (Godot'ta gece yakılır)
+    lamp_mesh = {}
+    for node in sd["nodes"]:
+        key, role = node["name"].split("_")[1], node["name"].split("_")[2]
+        off = sld[key].Offset if sld[key] is not None else 0.0
+        pos, nrm, idx = glb_prim(sd, sb, sd["meshes"][node["mesh"]]["primitives"][0])
+        pos = [(p[0] - off, p[1], p[2]) for p in pos]
+        lamp_mesh.setdefault(key, {})[role] = (pos, nrm, idx, pole_m if role == "Pole" else head_m)
+    lamp_mi = {k: add_raw_mesh("StreetLight_" + k, [v["Pole"], v["Lamp"]]) for k, v in lamp_mesh.items()}
+    lamps_nodes, lamp_json = [], []
+    for i, l in enumerate(g.LAMPS.values()):
+        cf = l.CF
+        R = [cf.R[k] for k in range(1, 10)]
+        key = l.Style if l.Style in lamp_mi else "Arm"
+        glb.nodes.append({"name": "Lamp_%d_%s" % (i + 1, key), "mesh": lamp_mi[key],
+                          "translation": [cf.P.X / S, cf.P.Y / S, cf.P.Z / S], "rotation": quat_from_R(R),
+                          "scale": [LAMP_SPM / S] * 3})
+        lamps_nodes.append(len(glb.nodes) - 1)
+        d = sld[key]
+        c = [(d.LampMin[k] + d.LampMax[k]) / 2 * LAMP_SPM for k in (1, 2, 3)]
+        wp = xf((cf.P.X, cf.P.Y, cf.P.Z), R, c, S)
+        lamp_json.append(dict(style=key, base=[cf.P.X / S, cf.P.Y / S, cf.P.Z / S], yaw_deg=round(math.degrees(math.atan2(-R[2], R[8])), 2),
+                              light=[round(v, 3) for v in wp], has_light=(l.Index % every == 0)))
+    # --- trafik ışıkları: tip başına gövde ağı (direk, kutu, ayrıntılar) + ayrı camlar (Red/Yellow/Green) + B'de lamba
+    td, tb = read_glb("assets/trafficlights/SOLARA_TrafficLights.glb")
+    spu = tld.StudsPerUnit
+    kinds = {}
+    for root in td["scenes"][0]["nodes"]:
+        kn = td["nodes"][root]
+        kind = kn["name"][-1]
+        body, parts = [], {}
+        for ci in kn["children"]:
+            nd = td["nodes"][ci]
+            _, _, role, hexc = nd["name"].split("_")
+            t = nd.get("translation", [0, 0, 0])
+            pos, nrm, idx = glb_prim(td, tb, td["meshes"][nd["mesh"]]["primitives"][0])
+            pos = [(p[0] + t[0], p[1] + t[1], p[2] + t[2]) for p in pos]
+            rgb = lin3(int(hexc[0:2], 16), int(hexc[2:4], 16), int(hexc[4:6], 16))
+            if role in ("Red", "Yellow", "Green", "Lamp"):
+                m = mat("TL_%s_%s_off" % (kind, role), rgb, 0.0, 0.3)
+                parts[role] = add_raw_mesh("TL_%s_%s" % (kind, role), [(pos, nrm, idx, m)])
+            else:
+                body.append((pos, nrm, idx, mat("TL_%s_%s_%s" % (kind, role, hexc), rgb, 0.6 if role == "Pole" else 0.0,
+                                                    0.45 if role == "Pole" else 0.7)))
+        kinds[kind] = (add_raw_mesh("TL_%s_Body" % kind, body), parts)
+    tl_nodes, tl_json = [], []
+    base_y = None
+    for i, a in enumerate(approaches):
+        kind = "C" if a.Wide else ("B" if a.Hash % 3 == 0 else "A")
+        if kind not in kinds:
+            kind = "A"
+        body, parts = kinds[kind]
+        R = look_R(a.LX, a.LZ)
+        kids = []
+        glb.nodes.append({"name": "Body", "mesh": body})
+        kids.append(len(glb.nodes) - 1)
+        for role, mi in parts.items():
+            glb.nodes.append({"name": role, "mesh": mi})
+            kids.append(len(glb.nodes) - 1)
+        name = "TrafficLight_%d_%d_%d_%s" % (a.Node, a.Edge, a.From, kind)
+        glb.nodes.append({"name": name, "children": kids, "translation": [a.X / S, a.Y / S, a.Z / S],
+                          "rotation": quat_from_R(R), "scale": [spu / S] * 3})
+        tl_nodes.append(len(glb.nodes) - 1)
+        tl_json.append(dict(name=name, kind=kind, node=a.Node, edge=a.Edge, phase=a.Phase,
+                            pos=[a.X / S, a.Y / S, a.Z / S], look=[a.LX, a.LZ]))
+    glb.nodes.append({"name": "StreetLights", "children": lamps_nodes})
+    sl_root = len(glb.nodes) - 1
+    glb.nodes.append({"name": "TrafficLights", "children": tl_nodes})
+    tl_root = len(glb.nodes) - 1
+    glb.nodes.append({"name": "SOLARA_Lights", "children": [sl_root, tl_root]})
+    glb.save(os.path.join(OUT, "SOLARA_Lights.glb"), [len(glb.nodes) - 1], {"units": "meters"})
+    with open(os.path.join(OUT, "SOLARA_Lights.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(units="meters", note="Trafik ışığı durumu: oyundaki TrafficGraph.SignalState (node, phase, saat). "
+                       "Lambalardan has_light=true olanlar oyunda gece ışık verir.", street_lights=lamp_json,
+                       traffic_lights=tl_json), f, ensure_ascii=False, separators=(",", ":"))
+    print("Işıklar: %d sokak lambası (%s), %d trafik ışığı direği (%s), %.1f MB" % (
+        len(lamp_json), ", ".join("%s %d" % (k, sum(1 for x in lamp_json if x["style"] == k)) for k in sorted(lamp_mi)),
+        len(tl_json), ", ".join("%s %d" % (k, sum(1 for x in tl_json if x["kind"] == k)) for k in sorted(kinds)),
+        os.path.getsize(os.path.join(OUT, "SOLARA_Lights.glb")) / 1e6))
+
+
 def export_graphs(lua, S):
     """NPC'ler için: yaya kaldırım grafiği + bina kapıları (PedGraph, Entrances) ve trafik şerit grafiği
     (TrafficGraph) — oyundaki AmbientController ile aynı kurulum."""
@@ -498,6 +684,33 @@ def export_graphs(lua, S):
       return tg, pg
     end""")
     tg, pg = g()
+    approaches = lua.eval("""function(graph)
+      -- SignalRenderer.Init ile aynı: her ışıklı kavşakta, giren şerit grubunun kaldırım tarafı, durma çizgisi hizası
+      local out = {}
+      local top = require(GETSERVICE('ReplicatedStorage').Shared.MapDefinitions).GetData().Meta.BlockTop or 0.8
+      for _, node in pairs(graph.Nodes) do
+        if node.Control == "Signal" then
+          local seen = {}
+          for _, lane in ipairs(node.InLanes) do
+            local group = lane.Group
+            if not seen[group] then
+              seen[group] = true
+              local curb = group[#group]
+              local t = curb.StopS / math.max(curb.Length, 0.1)
+              local x = curb.X0 + (curb.X1 - curb.X0) * t + curb.RX * (curb.LaneWidth / 2 + 2.5)
+              local z = curb.Z0 + (curb.Z1 - curb.Z0) * t + curb.RZ * (curb.LaneWidth / 2 + 2.5)
+              local y = top
+              if curb.Y1 > 2 then y = curb.Y1 end
+              out[#out + 1] = { Node = node.Id, Edge = lane.Edge, From = lane.From, Phase = node.ArmPhase[lane.Edge] or 1,
+                X = x, Y = y, Z = z, LX = -curb.UX, LZ = -curb.UZ, Wide = #group >= 2,
+                Hash = math.floor(math.abs(x) * 7 + math.abs(z) * 13) }
+            end
+          end
+        end
+      end
+      return out
+    end""")(tg)
+    export_lights(lua, list(approaches.values()), S)
 
     def r(x):
         return round(x / S, 3)
