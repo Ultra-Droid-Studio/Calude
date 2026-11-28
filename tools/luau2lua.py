@@ -2,7 +2,7 @@
 
 Handles what the WorldGen modules use: type declarations (also multi-line), type annotations on parameters, locals
 and return values (nested table types too), '::' casts, compound assignment (+= -= *= /=), generalized iteration
-(`for k, v in t do` -> pairs), if-expressions (-> immediately invoked functions). `continue` is NOT supported
+(`for k, v in t do` -> pairs), if-expressions (-> immediately invoked functions). `continue` -> goto (see _continues)
 (cut functions that use it before converting). Not a general Luau compiler: verify the output loads.
 """
 import re
@@ -105,8 +105,29 @@ def _if_expressions(t):
     return "".join(res)
 
 
+def _table_iter(expr):
+    """Generalized iteration `for k, v in <table expr> do`: a table expression (name, field, index, `f()` or
+    `f().Field`) gets pairs(); iterator calls (`pairs(t)`, `string.gmatch(s, p)`, `next, t`) are left alone."""
+    depth = 0
+    for ch in expr:
+        depth += ch in "([{"
+        depth -= ch in ")]}"
+        if ch == "," and depth == 0:
+            return None
+    if expr.startswith(("pairs(", "ipairs(", "next")):
+        return None
+    if not expr.endswith(")") or expr.endswith("()"):
+        return "pairs"
+    return "__iter"   # f(args): a table (generalized iteration) or an iterator function -> decided at run time
+
+
+ITER_PRELUDE = ("local __iter = function(f, s, c) if type(f) == 'table' and not (getmetatable(f) or {}).__call "
+                "then return pairs(f) end return f, s, c end ")
+
+
 def convert(src):
     lines, out, skipping, depth = src.split("\n"), [], False, 0
+    uses_iter = False
     for line in lines:
         if skipping:
             depth += line.count("{") - line.count("}")
@@ -117,7 +138,7 @@ def convert(src):
             depth = line.count("{") - line.count("}")
             skipping = depth > 0
             continue
-        line = re.sub(r"\s*::\s*[\w\.\?]+(\s*\{[^}]*\})?", "", line)
+        line = re.sub(r"\s*::\s*(\{[^{}]*\}\??|[\w\.\?]+(\s*\{[^}]*\})?)", "", line)  # ':: T', ':: { T }'
         line = _function_line(line)
         line = _local_type(line)
         m = re.match(r"^(\s*)([\w\.\[\]\"]+)\s*([+\-*/])=\s*(.+)$", line)
@@ -127,8 +148,57 @@ def convert(src):
             if c and rhs.count('"', 0, c.start()) % 2 == 0:
                 rhs, comment = rhs[:c.start()], " " + rhs[c.start():].strip()
             line = f"{m.group(1)}{m.group(2)} = {m.group(2)} {m.group(3)} ({rhs}){comment}"
-        m = re.match(r"(\s*for [\w, ]+ in )(\{[^}]*\}|[\w\.\[\]:]+(\(\))?)( do.*)$", line)
-        if m and not m.group(2).startswith(("pairs", "ipairs")):
-            line = m.group(1) + "pairs(" + m.group(2) + ")" + m.group(4)
+        m = re.match(r"(\s*for [\w, ]+ in )(.+?)( do\b.*)$", line)
+        if m:
+            kind = _table_iter(m.group(2).strip())
+            if kind:
+                line = m.group(1) + kind + "(" + m.group(2).strip() + ")" + m.group(3)
+                uses_iter = uses_iter or kind == "__iter"
         out.append(line)
-    return _if_expressions("\n".join(out))
+    text = _continues(_if_expressions("\n".join(out)))
+    if uses_iter:   # same line as the first line: line numbers stay the same
+        text = ITER_PRELUDE + text
+    return text
+
+
+_TOK = re.compile(r'--\[(=*)\[.*?\]\1\]|--[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|\[(=*)\[.*?\]\2\]|[A-Za-z_]\w*', re.S)
+
+
+def _continues(text):
+    """Luau `continue` -> `goto __continue_N` + `::__continue_N::` just before the loop's closing `end`
+    (Lua 5.4: a label at the end of a block may follow local declarations). Block tracking on real tokens
+    (strings and comments skipped). `continue` inside repeat..until is not supported (raises)."""
+    if not re.search(r"\bcontinue\b", text):
+        return text
+    stack, edits, n = [], [], 0      # stack items: [kind, label or None]; edits: (pos, old_len, new_text)
+    prev_loop_kw = False
+    for m in _TOK.finditer(text):
+        w = m.group(0)
+        if w.startswith("--") or w[0] in "\"'[":
+            continue
+        if w in ("for", "while"):
+            prev_loop_kw = True
+        elif w == "do":
+            stack.append(["loop" if prev_loop_kw else "do", None])
+            prev_loop_kw = False
+        elif w in ("function", "if"):
+            stack.append([w, None])
+        elif w == "repeat":
+            stack.append(["repeat", None])
+        elif w in ("end", "until"):
+            item = stack.pop()
+            if item[1]:
+                edits.append((m.start(), 0, "::" + item[1] + ":: "))
+        elif w == "continue":
+            for item in reversed(stack):
+                if item[0] == "loop":
+                    if not item[1]:
+                        n += 1
+                        item[1] = "__continue_%d" % n
+                    edits.append((m.start(), len(w), "goto " + item[1]))
+                    break
+                if item[0] in ("function", "repeat"):
+                    raise ValueError("continue outside a for/while loop")
+    for pos, ln, new in sorted(edits, reverse=True):
+        text = text[:pos] + new + text[pos + ln:]
+    return text
