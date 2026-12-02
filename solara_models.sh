@@ -35,7 +35,7 @@ PLACE_NAME="SOLARA_Models.rbxlx"
 IDS_FILE_NAME="solara_asset_ids.txt"
 # anahtar | dosya | Roblox'taki adı | açıklama (atıflar)
 MODELS="StreetLights|StreetLights.glb|SOLARA Street Lights|Street lights: Various Low-Poly Street Lights by KMB3D (Sketchfab), CC BY 4.0, modified.
-Cars|SOLARA_Cars.glb|SOLARA Cars|Cars: LowPoly Cars 01 pack; police car: Low Poly Cars by cosmo-art (itch.io); motorcycles: user's motorcycle pack. Modified.
+Cars|SOLARA_Cars.glb|SOLARA Cars|Cars: LowPoly Cars 01 pack; police car: Low Poly Cars by cosmo-art (itch.io); motorcycles: motorcycle pack. Modified.
 Trees|SOLARA_Trees.glb|SOLARA Trees|Trees: LowPoly Tree Collection 01 pack, modified.
 TrafficLights|SOLARA_TrafficLights.glb|SOLARA Traffic Lights|Traffic lights: City Builder Bits by Kenney, CC0.
 Pedestrians|SOLARA_Pedestrians.glb|SOLARA Pedestrians|Pedestrians: Microsoft Rocketbox avatar library, MIT licence, modified."
@@ -102,6 +102,8 @@ need_key() {
   if [ -z "$KEY" ]; then
     read -rsp "Open Cloud API anahtarı (yazdığın görünmez, sonra Enter): " KEY
     echo
+    # yapıştırırken gelen boşluk / satır sonu / görünmez karakterleri at (bozuk başlık = HTTP 400)
+    KEY="$(printf '%s' "$KEY" | LC_ALL=C tr -cd 'A-Za-z0-9+/=._~-')"
   fi
   [ -n "$KEY" ] || fail "API anahtarı boş."
 }
@@ -121,7 +123,7 @@ upload() { # $1 anahtar $2 dosya $3 ad $4 açıklama → numarayı yazdırır
   code=$(printf '%s' "$resp" | tail -n1)
   body=$(printf '%s' "$resp" | sed '$d')
   if [ "$code" != "200" ]; then
-    warn "  Roblox reddetti (HTTP $code): $body"
+    warn "  Roblox reddetti (HTTP $code) [$file, $(( $(wc -c < "$DIR/$file") / 1024 )) KB, anahtar ${#KEY} karakter]: $body"
     case "$code" in
       401|403) warn "  → Anahtarın Assets API (asset:read + asset:write) izni ve doğru hesap/grup için olduğundan emin ol."
                return 2 ;;
