@@ -6,8 +6,8 @@
 -- yüklenmiş olmalı.
 return {
 	StreetLights = 114356071565868, -- @asset StreetLights: assets/streetlights/StreetLights.glb (KMB3D, CC BY 4.0)
-	Cars = 0, -- @asset Cars: assets/cars/SOLARA_Cars.glb (8 araba: LowPoly Cars 01 + polis arabası; yeni → yüklenecek; eski: 124377195050272)
-	Trees = 0, -- @asset Trees: assets/trees/SOLARA_Trees.glb (26 low-poly ağaç: LowPoly Tree Collection 01)
+	Cars = 85645802818954, -- @asset Cars: assets/cars/SOLARA_Cars.glb (8 araba + polis arabası + 6 motosiklet; 2026-12-02)
+	Trees = 80457859541414, -- @asset Trees: assets/trees/SOLARA_Trees.glb (26 low-poly ağaç: LowPoly Tree Collection 01)
 	TrafficLights = 112108028010572, -- @asset TrafficLights: assets/trafficlights/SOLARA_TrafficLights.glb (Kenney, CC0)
 	Pedestrians = 135490682162696, -- @asset Pedestrians: assets/pedestrians/SOLARA_Pedestrians.glb (Microsoft Rocketbox, MIT)
 }
