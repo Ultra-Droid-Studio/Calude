@@ -94,6 +94,7 @@ $MODELS
 EOF
 
 if [ -z "$TODO" ]; then
+  echo "(Sadece yayınlamak için: bu soruya h yaz, sonra yayınlama sorusuna e.)"
   read -rp "Hepsi zaten yüklü. Yine de hepsi yeniden yüklensin mi? [e/H]: " ans
   case "$(lower "$ans")" in e|evet|y|yes) TODO="StreetLights Cars Trees TrafficLights Pedestrians" ;; esac
 fi
@@ -211,7 +212,14 @@ fi
 
 # --- yayınlama (isteğe bağlı)
 echo
-read -rp "Oyun şimdi Roblox'ta yayınlansın mı? [e/H]: " pub
+# yapıştırılan anahtarla gelen fazladan "Enter"lar bu soruyu kendiliğinden cevaplamasın: önce girişi boşalt,
+# sonra açık bir cevap bekle (boş Enter kabul edilmez)
+while read -r -t 0.3 _; do :; done
+pub=""
+while :; do
+  read -rp "Oyun şimdi Roblox'ta yayınlansın mı? e = evet, h = hayır: " pub
+  case "$(lower "$pub")" in e|evet|y|yes|h|hayir|hayır|n|no) break ;; *) echo "  e ya da h yaz." ;; esac
+done
 case "$(lower "$pub")" in
   e|evet|y|yes)
     read -rp "Universe ID (Deneyim numarası): " UNIVERSE_ID
