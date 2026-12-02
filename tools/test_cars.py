@@ -6,11 +6,13 @@ paint) and CarModelConfig, run in Lua 5.4 (lupa) with small Roblox stand-ins.
 The import is simulated the way Roblox does it: one MeshPart per mesh node, Size = the mesh's bounding box,
 CFrame = node position; all parts land in one container (the hierarchy does not matter). Tried with several import
 scales, rotations and origins:
-  [1] ModelAssetService collects all 12 cars by name prefix; folder Ready flag; nothing left over
+  [1] ModelAssetService collects all cars (cars.json) by name prefix; folder Ready flag; nothing left over
   [2] calibration (wheelbase / track / wheel radius / length) matches cars.json, for every import transform
   [3] dressing a car on a target frame gives the SAME result for every import transform (part positions and sizes)
-  [4] the car stands right: wheels at axle height, body above, headlights at the front (-Z), tail lights at the back
-  [5] roles: Paint, Glass, lamps named for the light system (Headlight, TailLight, ...), colours from the part names
+  [4] the car stands right: wheels at axle height, body above, headlights at the front (-Z), tail lights at the back;
+      motorcycles: front wheel at -Z, rear at +Z, both on the centre line (up from the model's _Ref_ marker)
+  [5] roles: Paint, lamps named for the light system (Headlight, TailLight, ...), colours from the part names
+      (Glass only on the police car: the LowPoly_Cars_01 windows are opaque faces)
   [6] paint: random colour / own colour, police paint fixed, Repaint only touches Paint / Paint2
   [7] Pick: every car definition gets its models; police appears only in traffic (~12 % of sedans)
   [8] without the folder (or while it is being built) the game falls back to the old box cars
@@ -155,7 +157,7 @@ for vi, variant in enumerate(VARIANTS):
     models = [m.Name for m in folder.GetChildren(folder).values()] if folder else []
     leftover = lua.eval("LOADABLE")
     if vi == 0:
-        check("[1] ModelAssetService builds VehicleModels with all 12 cars", sorted(models) == sorted(INFO),
+        check("[1] ModelAssetService builds VehicleModels with all %d cars" % len(INFO), sorted(models) == sorted(INFO),
               ", ".join(sorted(models)))
         check("[1] folder marked Ready, the loaded asset is cleaned up, LoadAsset used the id",
               folder.GetAttribute(folder, "Ready") is True and leftover._destroyed is True and lua.eval("LOADED_ID") == 987654321)
@@ -171,6 +173,8 @@ for vi, (scale, _, _, _) in enumerate(VARIANTS):
         exp = INFO[name]
         for key, val in (("WheelbaseM", info.Wheelbase), ("TrackM", info.Track), ("WheelRadiusM", info.WheelRadius),
                          ("LengthM", info.Length)):
+            if key not in exp:   # motorcycles: no track
+                continue
             if abs(val / scale - exp[key]) > 0.01 + 0.002 * exp[key]:
                 bad.append(f"{name} v{vi} {key} {val / scale:.3f} vs {exp[key]}")
 check("[2] wheelbase / track / wheel radius / length match cars.json for every import transform", not bad, "; ".join(bad[:4]))
@@ -198,6 +202,17 @@ bad = []
 for name, r in results[0].items():
     s = r.Info.Scale
     spins = {sp.Wheel: sp for sp in r.Spins.values()}
+    if INFO[name].get("Type") == "Motorcycle":
+        for w, sp in spins.items():
+            ez = -DEF_WB / 2 if w == "F" else DEF_WB / 2
+            if w not in ("F", "R") or abs(sp.Z - ez) > 0.05 or abs(sp.Y) > 0.05 or abs(sp.X) > 0.05:
+                bad.append(f"{name} wheel {w} at ({sp.X:.2f},{sp.Y:.2f},{sp.Z:.2f})")
+        if sorted(spins) != ["F", "R"]:
+            bad.append(f"{name} wheels {sorted(spins)}")
+        roof = max(p.Y + p.SY / 2 for p in r.Parts.values() if not p.Name.startswith("CarWheel"))
+        if roof < 0.3 * s:
+            bad.append(f"{name} upside down? top {roof:.2f}")
+        continue
     for w, sp in spins.items():  # (front and rear track may differ: check side, symmetry and the mean track)
         ez = -DEF_WB / 2 if w[0] == "F" else DEF_WB / 2
         mirror = spins[w[0] + ("R" if w[1] == "L" else "L")]
@@ -220,12 +235,17 @@ check("[4] wheels on the axles (front = -Z, left = -X), headlights front, tail l
       "; ".join(bad[:4]))
 
 # [5] roles and colours
+NO_TAIL = {"Cumbre", "Roca"}   # their rear lamps are not red in the palette
 bad = []
 light_names = {"Headlight", "TailLight", "ReverseLight", "IndicatorL", "IndicatorR"}
 for name, r in results[0].items():
     parts = list(r.Parts.values())
     roles = {p.Role for p in parts}
-    need = {"Paint", "Glass", "Headlight", "Tire", "Rim"} | ({"TailLight"} if name != "Furia" else set())
+    if INFO[name].get("Type") == "Motorcycle":
+        need = {"Paint", "Tire"}
+    else:
+        need = {"Paint", "Headlight", "Tire", "Rim"} | ({"Glass"} if name == "Patrulla" else set()) \
+            | ({"TailLight"} if name not in NO_TAIL else set())
     if not need <= roles:
         bad.append(f"{name} missing roles {sorted(need - roles)}")
     for p in parts:
@@ -241,11 +261,13 @@ for name, r in results[0].items():
             if not any(p.Role == role and max(abs(p.R - want[0]), abs(p.G - want[1]), abs(p.B - want[2])) < 1e-6 for p in parts):
                 bad.append(f"{name} {pname} colour not applied")
     wheels = {p.Name.split("_")[1] for p in parts if p.Name.startswith("CarWheel_")}
-    if wheels != {"FL", "FR", "RL", "RR"} or len(r.Spins) != sum(1 for p in parts if p.Name.startswith("CarWheel_")):
+    want_w = {"F", "R"} if INFO[name].get("Type") == "Motorcycle" else {"FL", "FR", "RL", "RR"}
+    if wheels != want_w or len(r.Spins) != sum(1 for p in parts if p.Name.startswith("CarWheel_")):
         bad.append(f"{name} wheels {wheels}")
 check("[5] roles present, lamps named for the light system, glass, colours from the part names, every wheel part spins",
       not bad, "; ".join(bad[:5]))
-check("[5] Furia has no tail-lamp geometry in the source model (known)", "TailLight" not in {p.Role for p in results[0]["Furia"].Parts.values()})
+check("[5] %s: no red tail-lamp faces in the source model (known)" % ", ".join(sorted(NO_TAIL)),
+      all("TailLight" not in {p.Role for p in results[0][n].Parts.values()} for n in NO_TAIL))
 
 # [6] paint
 lua, svc, kit = runtime(VARIANTS[0])
@@ -281,8 +303,8 @@ repaint = lua.eval("""function(kit, res, name)
   end
   return n, other
 end""")
-r = dress(kit, "Chispa", DEF_WB, None)
-n, other = repaint(kit, r.Res, "Chispa")
+r = dress(kit, "Lumen", DEF_WB, None)
+n, other = repaint(kit, r.Res, "Lumen")
 check("[6] Repaint recolours the Paint parts only", n > 0 and other == 0, f"paint parts {n}, others {other}")
 rnd = lua.eval("""function(kit) local rng = Random.new(7); local own, col = 0, 0
   for i = 1, 2000 do if kit.RandomPaint({Color3.fromRGB(1, 2, 3)}, rng) == nil then own = own + 1 else col = col + 1 end end
@@ -305,26 +327,29 @@ share = sed.get("Patrulla", 0) / 3000
 check("[7] every car definition picks exactly its models (player cars)", not bad, "; ".join(bad))
 check("[7] police only in traffic, ~12 % of sedans", "Patrulla" not in dict(pick(kit, "sedan_vela", False)) and 0.09 < share < 0.15,
       f"{share * 100:.1f} %")
-check("[7] motorcycles have no car model", dict(pick(kit, "bike_sport_veloz", False)) == {"nil": 3000})
+check("[7] motorcycles pick only motorcycle models", set(dict(pick(kit, "bike_sport_veloz", False))) == {"Saeta", "Halcon"}
+      and set(dict(pick(kit, "scooter_zip", False))) == {"Reparto"})
 
 # [8] fallbacks
 lua, svc, kit = runtime(None)
 svc.Init(svc)
 check("[8] no asset id → no folder, Get returns nil (old box cars)", lua.eval("RS").FindFirstChild(lua.eval("RS"), "VehicleModels") is None
-      and kit.Get("Chispa") is None)
+      and kit.Get("Lumen") is None)
 lua, svc, kit = runtime(VARIANTS[0])
 svc.Init(svc)
 f = lua.eval("RS").FindFirstChild(lua.eval("RS"), "VehicleModels")
 f.SetAttribute(f, "Ready", False)
-check("[8] folder still being built (Ready = false) → not used yet", kit.Get("Chispa") is None)
+check("[8] folder still being built (Ready = false) → not used yet", kit.Get("Lumen") is None)
 f.SetAttribute(f, "Ready", True)
-check("[8] ... and used once ready", kit.Get("Chispa") is not None)
+check("[8] ... and used once ready", kit.Get("Lumen") is not None)
 
 # scale fit report (studs) against the vehicle definitions
 defs = {"compact_pico": (7.6, 12), "sedan_vela": (8.6, 14), "sports_rayo": (8.8, 14.4), "suv_terra": (9.2, 15),
         "pickup_mesa": (10.4, 16.5), "van_porter": (10, 16), "utility_brisa": (10.8, 17)}
 print("\nsize in the game (studs): definition length vs model length at the definition's wheelbase")
 for d, names in cfg.ByDefinition.items():
+    if d not in defs:   # motorcycles
+        continue
     wb, length = defs[d]
     row = ", ".join(f"{n} {INFO[n]['LengthM'] * wb / INFO[n]['WheelbaseM']:.1f}" for n in names.values())
     print(f"  {d:14s} def {length:5.1f}: {row}")

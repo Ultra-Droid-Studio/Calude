@@ -44,9 +44,9 @@ import fbx_reader  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "assets", "cars")
-OUT_GLB = os.path.join(OUT_DIR, "SOLARA_Cars_base.glb")  # tools/car_refine.py -> SOLARA_Cars.glb
-OUT_JSON = os.path.join(OUT_DIR, "cars.json")
-OUT_PREVIEW = os.path.join(ROOT, "docs", "cars_preview.png")
+OUT_GLB = os.path.join(OUT_DIR, "SOLARA_Cars_base.glb")  # tools/car_refine.py -> SOLARA_Cars_cosmo.glb
+OUT_JSON = os.path.join(OUT_DIR, "cars_cosmo.json")  # previous car set (the game now uses lowpoly_cars_convert.py)
+OUT_PREVIEW = os.path.join(ROOT, "docs", "cars_cosmo_preview.png")
 CM = 0.01  # FBX units (cm) -> metres
 
 # source file -> game model name (invented names; no real makes); "Paint": body colour (palette hex) where the

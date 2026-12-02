@@ -6,7 +6,8 @@
 # /storage/emulated/0/Download — ya da bu betiğin bulunduğu klasör):
 #   SOLARA_Models.rbxlx          oyun dosyası (modellerin numaraları 0, betik doldurur)
 #   StreetLights.glb             sokak lambaları   (KMB3D, CC BY 4.0)
-#   SOLARA_Cars.glb              12 araba          (cosmo-art)
+#   SOLARA_Cars.glb              8 araba + polis arabası + 6 motosiklet (LowPoly Cars 01, cosmo-art, motosiklet paketi)
+#   SOLARA_Trees.glb             26 ağaç           (LowPoly Tree Collection 01)
 #   SOLARA_TrafficLights.glb     trafik ışıkları   (Kenney, CC0)
 #   SOLARA_Pedestrians.glb       10 yaya           (Microsoft Rocketbox, MIT)
 #
@@ -34,7 +35,8 @@ PLACE_NAME="SOLARA_Models.rbxlx"
 IDS_FILE_NAME="solara_asset_ids.txt"
 # anahtar | dosya | Roblox'taki adı | açıklama (atıflar)
 MODELS="StreetLights|StreetLights.glb|SOLARA Street Lights|Street lights: Various Low-Poly Street Lights by KMB3D (Sketchfab), CC BY 4.0, modified.
-Cars|SOLARA_Cars.glb|SOLARA Cars|Cars: Low Poly Cars by cosmo-art (itch.io), modified.
+Cars|SOLARA_Cars.glb|SOLARA Cars|Cars: LowPoly Cars 01 pack; police car: Low Poly Cars by cosmo-art (itch.io); motorcycles: user's motorcycle pack. Modified.
+Trees|SOLARA_Trees.glb|SOLARA Trees|Trees: LowPoly Tree Collection 01 pack, modified.
 TrafficLights|SOLARA_TrafficLights.glb|SOLARA Traffic Lights|Traffic lights: City Builder Bits by Kenney, CC0.
 Pedestrians|SOLARA_Pedestrians.glb|SOLARA Pedestrians|Pedestrians: Microsoft Rocketbox avatar library, MIT licence, modified."
 
@@ -93,7 +95,7 @@ EOF
 
 if [ -z "$TODO" ]; then
   read -rp "Hepsi zaten yüklü. Yine de hepsi yeniden yüklensin mi? [e/H]: " ans
-  case "$(lower "$ans")" in e|evet|y|yes) TODO="StreetLights Cars TrafficLights Pedestrians" ;; esac
+  case "$(lower "$ans")" in e|evet|y|yes) TODO="StreetLights Cars Trees TrafficLights Pedestrians" ;; esac
 fi
 
 need_key() {

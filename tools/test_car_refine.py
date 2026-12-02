@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_car_refine.py — checks the stage 2 car refinement (tools/car_refine.py): assets/cars/SOLARA_Cars.glb against
+"""test_car_refine.py — checks the stage 2 car refinement (tools/car_refine.py): assets/cars/SOLARA_Cars_cosmo.glb (the previous car set) against
 the original assets/cars/SOLARA_Cars_base.glb.
   [1] untouched: every lamp, glass and Detail part (exhausts, grilles, plates, mirror arms, spoilers) is identical
       (positions and normals, triangle by triangle)

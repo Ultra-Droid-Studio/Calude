@@ -127,7 +127,8 @@ end""")
 cases = []
 for d, names in g.CMC.ByDefinition.items():
     for n in list(names.values()):
-        cases.append((d, n))
+        if INFO[n].get("Type") != "Motorcycle":   # motorcycles are not in the NPC traffic (no hijack)
+            cases.append((d, n))
 cases.append(("sedan_vela", "Patrulla"))
 bad, results = [], {}
 for defId, name in cases:
@@ -191,7 +192,7 @@ PR = plua.execute(PR_SRC)
 PR.Init()
 
 bad, scenes = [], []
-for i, name in enumerate(["Solano", "Bastion", "Chispa", "Brava", "Mula", "Patrulla"]):
+for i, name in enumerate(["Lumen", "Coloso", "Centella", "Rafaga", "Carga", "Patrulla"]):
     defId, r = results[name]
     pid = ["F01", "M02", "F03", "M05", "M01", "M04"][i]
     m, rig, welded = sit(PR, RIG, pid, r.Seat.X, r.Seat.Y, r.Seat.Z, 3 + i)

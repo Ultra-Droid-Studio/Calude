@@ -724,8 +724,9 @@ return DrivingLayout
 <string name="Name">CarModelConfig</string>
 
 <ProtectedString name="Source"><![CDATA[-- CarModelConfig: oyundaki tüm otomobillerin 3D modelleri (oyuncunun sürdükleri de, NPC trafiği de).
--- Kaynak: kullanıcının verdiği 12 low-poly araba (cosmo-art "Low Poly Cars", itch.io). tools/cosmo_cars_convert.py
--- görünümü AYNEN korur (aynı üçgenler, aynı renkler) ve tek dosya yazar: assets/cars/SOLARA_Cars.glb.
+-- Kaynak: kullanıcının verdiği "LowPoly_Cars_01" paketinden 8 araba (tools/lowpoly_cars_convert.py; görünüm AYNEN:
+-- aynı üçgenler, aynı palet renkleri) + polis arabası Patrulla (önceki paket cosmo-art "Low Poly Cars"; yeni pakette
+-- polis yok). Tek dosya: assets/cars/SOLARA_Cars.glb.
 -- Akış (Studio gerekmez): Open Cloud ile Model olarak yüklenir (numarası WorldGen/AssetIds.Cars) → sunucu açılışta
 -- ModelAssetService ile indirip ReplicatedStorage.VehicleModels.<Ad> modellerini kurar. (Studio'da elle içe aktarılıp
 -- ReplicatedStorage.VehicleModels'a konursa o kullanılır.) Model yoksa araçlar eski kutu görünümle çalışır.
@@ -736,24 +737,30 @@ return DrivingLayout
 
 return {
 	Folder = "VehicleModels", -- ReplicatedStorage altında
-	Credit = "Araba modelleri: cosmo-art (Low Poly Cars, itch.io)",
+	Credit = "Araba modelleri: LowPoly Cars 01 paketi; polis arabası: cosmo-art (Low Poly Cars, itch.io); motosikletler: kullanıcının motosiklet paketi",
 
 	-- Dosyadaki tüm modeller (yükleyici bu adlarla parçaları toplar)
 	Models = {
-		"Bastion", "Solano", "Vortex", "Strada", "Rossa", "Cresta",
-		"Brava", "Furia", "Marlin", "Patrulla", "Chispa", "Mula",
+		"Coloso", "Cumbre", "Roca", "Lumen", "Centella", "Rafaga", "Bruma", "Carga", "Patrulla",
+		-- motosikletler (tools/motorcycles_convert.py; tekerler Wheel_F / Wheel_R, ayar parçası _Ref_)
+		"Saeta", "Halcon", "Clasica", "Barro", "Reparto", "Sombra",
 	},
 
 	-- VehicleDefinitions kimliği → model(ler). Birden fazlaysa araç doğarken rastgele seçilir. Oyuncunun sürdüğü
 	-- araçlar da trafik de buradan.
 	ByDefinition = {
-		compact_pico = { "Chispa", "Solano" },
-		sedan_vela = { "Solano", "Marlin" },
-		sports_rayo = { "Vortex", "Strada", "Rossa", "Brava", "Furia" },
-		suv_terra = { "Bastion", "Cresta" },
-		pickup_mesa = { "Cresta", "Bastion" },
-		van_porter = { "Mula" },
-		utility_brisa = { "Mula" },
+		compact_pico = { "Lumen", "Centella" },
+		sedan_vela = { "Centella", "Lumen" },
+		sports_rayo = { "Rafaga", "Lumen" },
+		suv_terra = { "Coloso", "Cumbre", "Bruma" },
+		pickup_mesa = { "Roca", "Carga" },
+		van_porter = { "Bruma" },
+		utility_brisa = { "Carga" },
+		bike_sport_veloz = { "Saeta", "Halcon" },
+		bike_street_tango = { "Barro", "Clasica" },
+		bike_cruiser_dune = { "Sombra" },
+		scooter_zip = { "Reparto" },
+		bike_standard_ruta = { "Clasica" },
 	},
 
 	-- Sadece trafikte (NPC) görülen özel varyantlar: hangi tanımın sürüş ölçüleriyle, hangi olasılıkla
@@ -769,7 +776,7 @@ return {
 	OriginalPaintChance = 0.35,
 
 	-- Paint2 (ikinci gövde tonu: ayna, kenar şeridi): "Darker" = boyanın koyusu, yoksa modelin kendi rengi
-	Paint2Rule = { Brava = "Darker", Furia = "Darker", Chispa = "Darker" },
+	Paint2Rule = { Lumen = "Darker", Carga = "Darker" },
 
 	-- Parça rolü → malzeme ve saydamlık. Renk parçanın adından gelir (Paint/Paint2 hariç).
 	-- Işık rolleri araç ışık sistemiyle yanar: Headlight (gece), TailLight (gece + fren), ReverseLight (geri vites),
@@ -12731,11 +12738,11 @@ local function parseName(name: string, modelName: string): (string?, string?, Co
 	end
 	local hex = string.match(n, "_(%x%x%x%x%x%x)")
 	local color = if hex then Color3.fromHex(hex) else nil
-	local wheel, kind = string.match(n, "^Wheel_(%u%u)_(%a+)")
+	local wheel, kind = string.match(n, "^Wheel_(%u%u?)_(%a+)") -- FL/FR/RL/RR (araba) ya da F/R (motosiklet)
 	if wheel then
 		return kind, wheel, color
 	end
-	local role = string.match(n, "^(%a+)")
+	local role = string.match(n, "^(%a+%d?)") -- "Paint2" da (rakamsız desen onu "Paint" sanıyordu)
 	if role and Config.Roles[role] then
 		return role, nil, color
 	end
@@ -12764,11 +12771,14 @@ function CarModelKit.Get(name: string)
 		return nil
 	end
 	local entries = {}
-	local wheelParts = { FL = {}, FR = {}, RL = {}, RR = {} }
+	local wheelParts = { FL = {}, FR = {}, RL = {}, RR = {}, F = {}, R = {} }
 	local tires = {}
 	local paintColor, paint2Color = nil, nil
+	local ref: BasePart? = nil -- motosiklet: orijinin 1 m üstündeki küçük ayar parçası (iki teker yukarıyı söylemez)
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and string.find(d.Name, "_Ref_", 1, true) then
+			ref = d
+		elseif d:IsA("BasePart") then
 			local role, wheel, color = parseName(d.Name, name)
 			if role then
 				table.insert(entries, { Template = d, Role = role, Wheel = wheel, Color = color })
@@ -12786,15 +12796,22 @@ function CarModelKit.Get(name: string)
 			end
 		end
 	end
-	for _, w in WHEELS do
+	local bike = #wheelParts.F > 0 and #wheelParts.R > 0 and #wheelParts.FL == 0
+	local list = if bike then { "F", "R" } else WHEELS
+	for _, w in list do
 		if #wheelParts[w] == 0 then
 			warnOnce(name, name, "modelinde Wheel_" .. w .. "_* parçası yok; kutu görünüm kullanılacak.")
 			cache[name] = false
 			return nil
 		end
 	end
+	if bike and not ref then
+		warnOnce(name, name, "motosiklet modelinde _Ref_ ayar parçası yok; kutu görünüm kullanılacak.")
+		cache[name] = false
+		return nil
+	end
 	local centers = {}
-	for _, w in WHEELS do
+	for _, w in list do
 		-- teker merkezi: tekerin parçalarının ortak sınır kutusunun ortası
 		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 		for _, p in wheelParts[w] do
@@ -12810,20 +12827,36 @@ function CarModelKit.Get(name: string)
 		end
 		centers[w] = (lo + hi) / 2
 	end
-	local front = ((centers.FL + centers.FR) - (centers.RL + centers.RR)) / 2
-	local right = ((centers.FR - centers.FL) + (centers.RR - centers.RL)) / 2
-	if front.Magnitude < 1e-3 or right.Magnitude < 1e-3 then
-		warnOnce(name, name, "modelinin tekerlek konumları okunamadı.")
-		cache[name] = false
-		return nil
+	local front, right, origin, up, f, r
+	if bike then
+		front = centers.F - centers.R
+		origin = (centers.F + centers.R) / 2
+		local upRaw = (ref :: BasePart).Position - origin
+		if front.Magnitude < 1e-3 or upRaw.Magnitude < 1e-3 then
+			warnOnce(name, name, "motosiklet modelinin teker / ayar konumları okunamadı.")
+			cache[name] = false
+			return nil
+		end
+		f = front.Unit
+		up = (upRaw - f * upRaw:Dot(f)).Unit
+		r = f:Cross(up).Unit
+		right = Vector3.zero
+	else
+		front = ((centers.FL + centers.FR) - (centers.RL + centers.RR)) / 2
+		right = ((centers.FR - centers.FL) + (centers.RR - centers.RL)) / 2
+		if front.Magnitude < 1e-3 or right.Magnitude < 1e-3 then
+			warnOnce(name, name, "modelinin tekerlek konumları okunamadı.")
+			cache[name] = false
+			return nil
+		end
+		f = front.Unit
+		r = (right - f * right:Dot(f)).Unit
+		up = r:Cross(f).Unit
+		origin = (centers.FL + centers.FR + centers.RL + centers.RR) / 4
 	end
-	local f = front.Unit
-	local r = (right - f * right:Dot(f)).Unit
-	local up = r:Cross(f).Unit
-	local origin = (centers.FL + centers.FR + centers.RL + centers.RR) / 4
 	local frame = CFrame.fromMatrix(origin, r, up) -- LookVector = ön
 	-- teker yarıçapı: ön sol lastiğin dikey yüksekliğinin yarısı (lastiğin en alt noktası yere değsin)
-	local tire = tires.FL or wheelParts.FL[1]
+	local tire = if bike then (tires.F or wheelParts.F[1]) else (tires.FL or wheelParts.FL[1])
 	local tireLo, tireHi = math.huge, -math.huge
 	do
 		local h = tire.Size / 2
@@ -20037,7 +20070,7 @@ end
 -- kaynakları aynen kalır, görünmez olur. Model fizikteki dingil mesafesine ölçeklenir; görünür tekerlekler modelin kendi
 -- oranındadır ve yere değecek kadar alçakta durur (fizik tekerleği modelinkinden büyük). Teker görselleri mafsala
 -- Motor6D ile bağlıdır: direksiyon ve süspansiyonla hareket eder, dönüşü istemci oynatır (VehicleVisualsController).
-local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPaint: boolean): boolean
+local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPaint: boolean, wheelNames: { string }?): boolean
 	local info = CarModelKit.Get(name)
 	if not info then
 		return false
@@ -20055,7 +20088,7 @@ local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPa
 	end
 	chassis.Transparency = 1
 	local knuckles = {}
-	for _, w in { "FL", "FR", "RL", "RR" } do
+	for _, w in (wheelNames or { "FL", "FR", "RL", "RR" }) do
 		local wheel = model:FindFirstChild("Wheel_" .. w)
 		if wheel and wheel:IsA("BasePart") then
 			wheel.Transparency = 1
@@ -20070,9 +20103,11 @@ local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPa
 	-- renk verilmediyse bazen modelin kendi rengi (CarModelConfig.OriginalPaintChance)
 	local paint = if ownPaint then nil elseif colorGiven then ctx.Color else CarModelKit.RandomPaint({ ctx.Color }, ctx.Rng)
 	CarModelKit.Build(info, { Frame = frame, Scale = s, Parent = model, Body = chassis, Wheels = knuckles, Paint = paint })
-	-- Koltuk: oturan karakterin başı (~3.4 stud) tavanın altında kalsın
-	local roof = ctx.yW - drop + info.RoofY * s
-	ctx.SeatDrop = math.max((ctx.yTop - 1.0) - (roof - 3.4), 0)
+	-- Koltuk: oturan karakterin başı (~3.4 stud) tavanın altında kalsın (motosiklette tavan yok)
+	if not wheelNames then
+		local roof = ctx.yW - drop + info.RoofY * s
+		ctx.SeatDrop = math.max((ctx.yTop - 1.0) - (roof - 3.4), 0)
+	end
 	model:SetAttribute("BodyModel", name)
 	return true
 end
@@ -20160,6 +20195,11 @@ function VehicleFactory.Build(defId: string, cframe: CFrame, options: { Color: C
 		local styleFn = BikeStyles[def.Style] or BikeStyles.standard
 		styleFn(ctx, fk)
 		wheels = { "F", "R" }
+		-- 3D motosiklet modeli (CarModelConfig): kutu gövde görünmez olur, fizik / gidon tutamakları aynen kalır
+		local bodyModel = if opts.BodyModel and CarModelKit.Get(opts.BodyModel) then opts.BodyModel else CarModelKit.Pick(defId, rng, false)
+		if bodyModel then
+			dressWithModel(ctx, bodyModel, opts.Color ~= nil, opts.OwnPaint == true, wheels)
+		end
 	else
 		local hx, hz = def.Track / 2, def.Wheelbase / 2
 		local frontDriven = def.Drive == "FWD" or def.Drive == "AWD"
@@ -20192,7 +20232,7 @@ function VehicleFactory.Build(defId: string, cframe: CFrame, options: { Color: C
 		seat.CFrame = chassis.CFrame * CFrame.new(s.X, seatY, s.Z)
 		seat.Color = DARK
 		seat.Material = if isBike then M.Leather else M.Fabric
-		seat.Transparency = if isBike then 0 else 1
+		seat.Transparency = if isBike and not model:GetAttribute("BodyModel") then 0 else 1 -- modelin kendi selesi var
 		seat.Massless = true
 		seat.CanCollide = false
 		seat.CollisionGroup = VehicleFactory.BodyGroup
@@ -21677,6 +21717,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapDefinitions = require(ReplicatedStorage.Shared.MapDefinitions)
 local Config = require(ReplicatedStorage.Shared.Config)
 local StreetLights = require(script.Parent.StreetLights) -- 3D sokak lambaları (KMB3D, CC-BY-4.0), içe aktarıldıysa
+local TreeModels = require(script.Parent.TreeModels) -- 3D low-poly ağaçlar (kullanıcının paketi), içe aktarıldıysa
 
 local PropBuilder = {}
 
@@ -21714,6 +21755,9 @@ end
 
 function Props.tree(kit, folder, cf: CFrame, p)
 	local rng = Random.new(math.floor(p.X * 7 + p.Z * 13))
+	if TreeModels.Place(kit, folder, cf, p, rng) then
+		return
+	end
 	if p.Extra == "pine" then
 		local h = rng:NextNumber(14, 22)
 		kit:Cylinder(folder, h * 0.4, 1.4, cf * CFrame.new(0, h * 0.2, 0), rgb(96, 70, 48), M.Wood, { CastShadow = false })
@@ -23014,10 +23058,187 @@ return CityDressing
 -- yüklenmiş olmalı.
 return {
 	StreetLights = 114356071565868, -- @asset StreetLights: assets/streetlights/StreetLights.glb (KMB3D, CC BY 4.0)
-	Cars = 0, -- @asset Cars: assets/cars/SOLARA_Cars.glb (12 low-poly araba; Aşama 2 ile değişti → yeniden yüklenecek; eski: 124377195050272)
+	Cars = 0, -- @asset Cars: assets/cars/SOLARA_Cars.glb (8 araba: LowPoly Cars 01 + polis arabası; yeni → yüklenecek; eski: 124377195050272)
+	Trees = 0, -- @asset Trees: assets/trees/SOLARA_Trees.glb (26 low-poly ağaç: LowPoly Tree Collection 01)
 	TrafficLights = 112108028010572, -- @asset TrafficLights: assets/trafficlights/SOLARA_TrafficLights.glb (Kenney, CC0)
 	Pedestrians = 135490682162696, -- @asset Pedestrians: assets/pedestrians/SOLARA_Pedestrians.glb (Microsoft Rocketbox, MIT)
 }
+]]></ProtectedString>
+</Properties>
+</Item>
+<Item class="ModuleScript" referent="RBXF8B85552N"><Properties>
+<string name="Name">TreeModels</string>
+
+<ProtectedString name="Source"><![CDATA[-- TreeModels: haritadaki ağaçlar için kullanıcının verdiği low-poly ağaç modelleri ("LowPoly_Tree_Collection_01";
+-- tools/trees_convert.py → assets/trees/SOLARA_Trees.glb: 12 çam + 14 yapraklı ağaç).
+--
+-- Akış (Studio gerekmez): .glb Open Cloud ile Model olarak yüklenir (numarası AssetIds.Trees; solara_models.sh) →
+-- sunucu dünyayı kurarken InsertService:LoadAsset ile bir kez indirir → ServerStorage.TreeModels. (Studio'da elle
+-- içe aktarılıp ServerStorage/ReplicatedStorage.TreeModels'a konursa o kullanılır.) Model yoksa Place false döner ve
+-- PropBuilder eski prosedürel ağacı kurar: oyun her durumda çalışır.
+--
+-- Parça adları: Tree_<Pine|Leafy>_<NN>_<Trunk|Leaf>_<rrggbb>. Renk adın içindedir (içe aktarıcının malzemesine
+-- bakılmaz). Kalibrasyon modelin kendisinden: taban = gövde parçalarının ortası (yatayda), en alt nokta (dikeyde);
+-- boy = en üst − en alt. İçe aktarıcının ölçeği ve konumu önemli değil; ağaç haritanın istediği boya ölçeklenir.
+-- Gövde çarpışır (eski ağaç gibi), yapraklar çarpışmaz.
+
+local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InsertService = game:GetService("InsertService")
+
+local AssetIds = require(script.Parent.AssetIds)
+
+local TreeModels = {}
+
+local FOLDER_NAME = "TreeModels"
+local TRUNK_MATERIAL = Enum.Material.Wood
+local LEAF_MATERIAL = Enum.Material.SmoothPlastic
+-- Haritanın ağaç türü (MapData "X|tree|...|<tür>") → model türü
+local KIND_OF = { pine = "Pine" }
+local DEFAULT_KIND = "Leafy"
+-- Hedef boy (stud): eski prosedürel ağaçlarla aynı aralık (çam 14–22, yapraklı gövde + taç ≈ 16–23)
+local HEIGHT = { Pine = { 14, 22 }, Leafy = { 16, 23 } }
+-- En geniş taç yarıçapı (stud): eski ağaçlar kadar (çam ~6, yapraklı top ~8.5); geniş taçlı model gerekirse küçülür,
+-- yola / binaya taşmasın (harita ağaç noktalarını eski ağaç boyutuna göre yerleştirdi)
+local MAX_RADIUS = { Pine = 6.5, Leafy = 9 }
+
+local templates: { [string]: { any } }? = nil
+local searched = false
+
+local function corners(part: BasePart, f)
+	local h = part.Size / 2
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				f(part.CFrame * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z))
+			end
+		end
+	end
+end
+
+-- İçe aktarılan ağaçları bul ve ölç (bir kez)
+local function loadTemplates()
+	if searched then
+		return templates
+	end
+	searched = true
+	local folder = ServerStorage:FindFirstChild(FOLDER_NAME) or ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+	if not folder and (AssetIds.Trees or 0) > 0 then
+		local ok, result = pcall(function()
+			return InsertService:LoadAsset(AssetIds.Trees)
+		end)
+		if ok and result then
+			result.Name = FOLDER_NAME
+			result.Parent = ServerStorage
+			folder = result
+		else
+			warn("[TreeModels] ağaç modelleri yüklenemedi (asset " .. tostring(AssetIds.Trees) .. "): " .. tostring(result))
+		end
+	end
+	if not folder then
+		return nil
+	end
+	local byTree = {}
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			local kind, num, role, hex = string.match(d.Name, "Tree_(%a+)_(%d+)_(%a+)_(%x%x%x%x%x%x)")
+			if kind and (role == "Trunk" or role == "Leaf") then
+				local key = kind .. "_" .. num
+				byTree[key] = byTree[key] or { Kind = kind, Parts = {} }
+				table.insert(byTree[key].Parts, { Part = d, Role = role, Color = Color3.fromHex(hex) })
+			end
+		end
+	end
+	local result = {}
+	for key, t in byTree do
+		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+		local tlo, thi = Vector3.one * math.huge, -Vector3.one * math.huge
+		local hasTrunk = false
+		for _, e in t.Parts do
+			corners(e.Part, function(c)
+				lo, hi = lo:Min(c), hi:Max(c)
+				if e.Role == "Trunk" then
+					tlo, thi = tlo:Min(c), thi:Max(c)
+				end
+			end)
+			hasTrunk = hasTrunk or e.Role == "Trunk"
+		end
+		if not hasTrunk then
+			tlo, thi = lo, hi
+		end
+		local height = hi.Y - lo.Y
+		if height > 1e-3 then
+			local base = CFrame.new((tlo.X + thi.X) / 2, lo.Y, (tlo.Z + thi.Z) / 2)
+			local radius = 0
+			for _, e in t.Parts do
+				e.Offset = base:ToObjectSpace(e.Part.CFrame)
+				corners(e.Part, function(c)
+					local l = base:PointToObjectSpace(c)
+					radius = math.max(radius, math.sqrt(l.X * l.X + l.Z * l.Z))
+				end)
+			end
+			result[t.Kind] = result[t.Kind] or {}
+			table.insert(result[t.Kind], { Key = key, Height = height, Radius = radius, Parts = t.Parts })
+		end
+	end
+	if next(result) == nil then
+		warn("[TreeModels] " .. FOLDER_NAME .. " bulundu ama kullanılabilir ağaç yok; eski ağaçlar kullanılacak")
+		return nil
+	end
+	for _, list in result do
+		table.sort(list, function(a, b)
+			return a.Key < b.Key
+		end)
+	end
+	templates = result
+	return templates
+end
+
+function TreeModels.Available(): boolean
+	return loadTemplates() ~= nil
+end
+
+-- Bir ağaç kurar. Şablon yoksa false döner (PropBuilder eski ağacı kurar).
+-- cf: ağacın tabanı (zemin), p: harita kaydı (p.Extra = tür: "pine", "oak", ...), rng: konuma bağlı Random
+function TreeModels.Place(kit, folder: Instance, cf: CFrame, p, rng: Random): boolean
+	local all = loadTemplates()
+	if not all then
+		return false
+	end
+	local kind = KIND_OF[p.Extra or ""] or DEFAULT_KIND
+	local list = all[kind] or all[DEFAULT_KIND] or all.Pine
+	if not list or #list == 0 then
+		return false
+	end
+	local t = list[rng:NextInteger(1, #list)]
+	local range = HEIGHT[kind] or HEIGHT.Leafy
+	local scale = rng:NextNumber(range[1], range[2]) / t.Height
+	scale = math.min(scale, (MAX_RADIUS[kind] or MAX_RADIUS.Leafy) / math.max(t.Radius, 1e-3))
+	local base = cf * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0) -- aynı model yan yana farklı dursun
+	local model = kit:Model(folder, "Tree")
+	for _, e in t.Parts do
+		local part = e.Part:Clone()
+		for _, child in part:GetChildren() do
+			child:Destroy()
+		end
+		part.Name = if e.Role == "Trunk" then "TreeTrunk" else "TreeLeaves"
+		part.Size = e.Part.Size * scale
+		part.CFrame = base * CFrame.new(e.Offset.Position * scale) * e.Offset.Rotation
+		part.Color = e.Color
+		part.Material = if e.Role == "Trunk" then TRUNK_MATERIAL else LEAF_MATERIAL
+		part.Transparency = 0
+		part.Anchored = true
+		part.CanCollide = e.Role == "Trunk"
+		part.CanTouch = false
+		part.CanQuery = e.Role == "Trunk"
+		part.CastShadow = e.Role == "Leaf"
+		part.Parent = model
+		kit:_tick()
+	end
+	return true
+end
+
+return TreeModels
 ]]></ProtectedString>
 </Properties>
 </Item>

@@ -1,0 +1,393 @@
+{
+ "Tree_Pine_01": {
+  "Source": "LowPoly_Tree_Collection_01 #21",
+  "Kind": "Pine",
+  "Triangles": 118,
+  "Parts": 4,
+  "HeightM": 4.237,
+  "CrownRadiusM": 1.114,
+  "TrunkTriangles": 32,
+  "PartNames": [
+   "Tree_Pine_01_Leaf_5ab534",
+   "Tree_Pine_01_Leaf_69d83e",
+   "Tree_Pine_01_Leaf_7ad850",
+   "Tree_Pine_01_Trunk_945d48"
+  ]
+ },
+ "Tree_Pine_02": {
+  "Source": "LowPoly_Tree_Collection_01 #32",
+  "Kind": "Pine",
+  "Triangles": 154,
+  "Parts": 3,
+  "HeightM": 4.948,
+  "CrownRadiusM": 1.221,
+  "TrunkTriangles": 32,
+  "PartNames": [
+   "Tree_Pine_02_Leaf_267728",
+   "Tree_Pine_02_Leaf_3d803d",
+   "Tree_Pine_02_Trunk_8c5c46"
+  ]
+ },
+ "Tree_Pine_03": {
+  "Source": "LowPoly_Tree_Collection_01 #36",
+  "Kind": "Pine",
+  "Triangles": 238,
+  "Parts": 5,
+  "HeightM": 3.492,
+  "CrownRadiusM": 1.218,
+  "TrunkTriangles": 32,
+  "PartNames": [
+   "Tree_Pine_03_Leaf_30b535",
+   "Tree_Pine_03_Leaf_319e33",
+   "Tree_Pine_03_Leaf_46a348",
+   "Tree_Pine_03_Leaf_52b153",
+   "Tree_Pine_03_Trunk_95614b"
+  ]
+ },
+ "Tree_Pine_04": {
+  "Source": "LowPoly_Tree_Collection_01 #37",
+  "Kind": "Pine",
+  "Triangles": 226,
+  "Parts": 3,
+  "HeightM": 3.176,
+  "CrownRadiusM": 1.215,
+  "TrunkTriangles": 32,
+  "PartNames": [
+   "Tree_Pine_04_Leaf_61be3a",
+   "Tree_Pine_04_Leaf_71cc49",
+   "Tree_Pine_04_Trunk_95614b"
+  ]
+ },
+ "Tree_Pine_05": {
+  "Source": "LowPoly_Tree_Collection_01 #38",
+  "Kind": "Pine",
+  "Triangles": 238,
+  "Parts": 5,
+  "HeightM": 3.154,
+  "CrownRadiusM": 1.113,
+  "TrunkTriangles": 32,
+  "PartNames": [
+   "Tree_Pine_05_Leaf_257327",
+   "Tree_Pine_05_Leaf_2a872c",
+   "Tree_Pine_05_Leaf_3a8b3c",
+   "Tree_Pine_05_Leaf_43a745",
+   "Tree_Pine_05_Trunk_945d48"
+  ]
+ },
+ "Tree_Pine_06": {
+  "Source": "LowPoly_Tree_Collection_01 #87",
+  "Kind": "Pine",
+  "Triangles": 272,
+  "Parts": 3,
+  "HeightM": 3.483,
+  "CrownRadiusM": 1.356,
+  "TrunkTriangles": 20,
+  "PartNames": [
+   "Tree_Pine_06_Leaf_508f36",
+   "Tree_Pine_06_Leaf_57a337",
+   "Tree_Pine_06_Trunk_bf8266"
+  ]
+ },
+ "Tree_Pine_07": {
+  "Source": "LowPoly_Tree_Collection_01 #88",
+  "Kind": "Pine",
+  "Triangles": 296,
+  "Parts": 3,
+  "HeightM": 5.104,
+  "CrownRadiusM": 1.899,
+  "TrunkTriangles": 44,
+  "PartNames": [
+   "Tree_Pine_07_Leaf_1b8839",
+   "Tree_Pine_07_Leaf_1d9f3f",
+   "Tree_Pine_07_Trunk_a97c69"
+  ]
+ },
+ "Tree_Pine_08": {
+  "Source": "LowPoly_Tree_Collection_01 #152",
+  "Kind": "Pine",
+  "Triangles": 238,
+  "Parts": 2,
+  "HeightM": 4.355,
+  "CrownRadiusM": 1.081,
+  "TrunkTriangles": 48,
+  "PartNames": [
+   "Tree_Pine_08_Leaf_32b335",
+   "Tree_Pine_08_Trunk_947060"
+  ]
+ },
+ "Tree_Pine_09": {
+  "Source": "LowPoly_Tree_Collection_01 #153",
+  "Kind": "Pine",
+  "Triangles": 238,
+  "Parts": 2,
+  "HeightM": 4.819,
+  "CrownRadiusM": 1.313,
+  "TrunkTriangles": 48,
+  "PartNames": [
+   "Tree_Pine_09_Leaf_377438",
+   "Tree_Pine_09_Trunk_8a6658"
+  ]
+ },
+ "Tree_Pine_10": {
+  "Source": "LowPoly_Tree_Collection_01 #156",
+  "Kind": "Pine",
+  "Triangles": 72,
+  "Parts": 2,
+  "HeightM": 3.035,
+  "CrownRadiusM": 1.284,
+  "TrunkTriangles": 12,
+  "PartNames": [
+   "Tree_Pine_10_Leaf_73c151",
+   "Tree_Pine_10_Trunk_8f6a5a"
+  ]
+ },
+ "Tree_Pine_11": {
+  "Source": "LowPoly_Tree_Collection_01 #158",
+  "Kind": "Pine",
+  "Triangles": 72,
+  "Parts": 2,
+  "HeightM": 3.644,
+  "CrownRadiusM": 1.093,
+  "TrunkTriangles": 12,
+  "PartNames": [
+   "Tree_Pine_11_Leaf_347b35",
+   "Tree_Pine_11_Trunk_916d5d"
+  ]
+ },
+ "Tree_Pine_12": {
+  "Source": "LowPoly_Tree_Collection_01 #160",
+  "Kind": "Pine",
+  "Triangles": 72,
+  "Parts": 2,
+  "HeightM": 3.485,
+  "CrownRadiusM": 1.067,
+  "TrunkTriangles": 12,
+  "PartNames": [
+   "Tree_Pine_12_Leaf_367f36",
+   "Tree_Pine_12_Trunk_916c5a"
+  ]
+ },
+ "Tree_Leafy_01": {
+  "Source": "LowPoly_Tree_Collection_01 #51",
+  "Kind": "Leafy",
+  "Triangles": 344,
+  "Parts": 5,
+  "HeightM": 6.403,
+  "CrownRadiusM": 3.328,
+  "TrunkTriangles": 164,
+  "PartNames": [
+   "Tree_Leafy_01_Leaf_2c8245",
+   "Tree_Leafy_01_Leaf_349351",
+   "Tree_Leafy_01_Trunk_8c6554",
+   "Tree_Leafy_01_Trunk_a87862",
+   "Tree_Leafy_01_Trunk_be7e63"
+  ]
+ },
+ "Tree_Leafy_02": {
+  "Source": "LowPoly_Tree_Collection_01 #53",
+  "Kind": "Leafy",
+  "Triangles": 576,
+  "Parts": 5,
+  "HeightM": 6.608,
+  "CrownRadiusM": 4.443,
+  "TrunkTriangles": 142,
+  "PartNames": [
+   "Tree_Leafy_02_Leaf_308449",
+   "Tree_Leafy_02_Leaf_329c52",
+   "Tree_Leafy_02_Leaf_c6947d",
+   "Tree_Leafy_02_Trunk_ab7761",
+   "Tree_Leafy_02_Trunk_be8268"
+  ]
+ },
+ "Tree_Leafy_03": {
+  "Source": "LowPoly_Tree_Collection_01 #57",
+  "Kind": "Leafy",
+  "Triangles": 356,
+  "Parts": 6,
+  "HeightM": 4.669,
+  "CrownRadiusM": 2.977,
+  "TrunkTriangles": 147,
+  "PartNames": [
+   "Tree_Leafy_03_Leaf_288244",
+   "Tree_Leafy_03_Leaf_30954f",
+   "Tree_Leafy_03_Leaf_c78b71",
+   "Tree_Leafy_03_Trunk_8d6353",
+   "Tree_Leafy_03_Trunk_b17e69",
+   "Tree_Leafy_03_Trunk_b19081"
+  ]
+ },
+ "Tree_Leafy_04": {
+  "Source": "LowPoly_Tree_Collection_01 #65",
+  "Kind": "Leafy",
+  "Triangles": 672,
+  "Parts": 6,
+  "HeightM": 5.438,
+  "CrownRadiusM": 2.74,
+  "TrunkTriangles": 412,
+  "PartNames": [
+   "Tree_Leafy_04_Leaf_188534",
+   "Tree_Leafy_04_Leaf_249c45",
+   "Tree_Leafy_04_Trunk_856153",
+   "Tree_Leafy_04_Trunk_986f5d",
+   "Tree_Leafy_04_Trunk_a58171",
+   "Tree_Leafy_04_Trunk_ae7860"
+  ]
+ },
+ "Tree_Leafy_05": {
+  "Source": "LowPoly_Tree_Collection_01 #66",
+  "Kind": "Leafy",
+  "Triangles": 672,
+  "Parts": 5,
+  "HeightM": 5.679,
+  "CrownRadiusM": 2.526,
+  "TrunkTriangles": 412,
+  "PartNames": [
+   "Tree_Leafy_05_Leaf_458628",
+   "Tree_Leafy_05_Leaf_66b245",
+   "Tree_Leafy_05_Trunk_977b6f",
+   "Tree_Leafy_05_Trunk_9d705d",
+   "Tree_Leafy_05_Trunk_ae8370"
+  ]
+ },
+ "Tree_Leafy_06": {
+  "Source": "LowPoly_Tree_Collection_01 #71",
+  "Kind": "Leafy",
+  "Triangles": 476,
+  "Parts": 5,
+  "HeightM": 3.947,
+  "CrownRadiusM": 1.683,
+  "TrunkTriangles": 176,
+  "PartNames": [
+   "Tree_Leafy_06_Leaf_1c8c3a",
+   "Tree_Leafy_06_Leaf_219e43",
+   "Tree_Leafy_06_Trunk_826152",
+   "Tree_Leafy_06_Trunk_a07765",
+   "Tree_Leafy_06_Trunk_b3816a"
+  ]
+ },
+ "Tree_Leafy_07": {
+  "Source": "LowPoly_Tree_Collection_01 #72",
+  "Kind": "Leafy",
+  "Triangles": 444,
+  "Parts": 5,
+  "HeightM": 3.947,
+  "CrownRadiusM": 1.685,
+  "TrunkTriangles": 144,
+  "PartNames": [
+   "Tree_Leafy_07_Leaf_428526",
+   "Tree_Leafy_07_Leaf_5aae35",
+   "Tree_Leafy_07_Leaf_67b643",
+   "Tree_Leafy_07_Trunk_9c7c6f",
+   "Tree_Leafy_07_Trunk_b3836d"
+  ]
+ },
+ "Tree_Leafy_08": {
+  "Source": "LowPoly_Tree_Collection_01 #77",
+  "Kind": "Leafy",
+  "Triangles": 848,
+  "Parts": 5,
+  "HeightM": 4.74,
+  "CrownRadiusM": 1.794,
+  "TrunkTriangles": 260,
+  "PartNames": [
+   "Tree_Leafy_08_Leaf_188335",
+   "Tree_Leafy_08_Leaf_209642",
+   "Tree_Leafy_08_Trunk_987c70",
+   "Tree_Leafy_08_Trunk_9c715e",
+   "Tree_Leafy_08_Trunk_b18a79"
+  ]
+ },
+ "Tree_Leafy_09": {
+  "Source": "LowPoly_Tree_Collection_01 #81",
+  "Kind": "Leafy",
+  "Triangles": 336,
+  "Parts": 2,
+  "HeightM": 3.741,
+  "CrownRadiusM": 1.31,
+  "TrunkTriangles": 76,
+  "PartNames": [
+   "Tree_Leafy_09_Leaf_1d9a3e",
+   "Tree_Leafy_09_Trunk_a87d6a"
+  ]
+ },
+ "Tree_Leafy_10": {
+  "Source": "LowPoly_Tree_Collection_01 #121",
+  "Kind": "Leafy",
+  "Triangles": 1066,
+  "Parts": 4,
+  "HeightM": 7.716,
+  "CrownRadiusM": 2.591,
+  "TrunkTriangles": 506,
+  "PartNames": [
+   "Tree_Leafy_10_Leaf_63aa42",
+   "Tree_Leafy_10_Leaf_65be3e",
+   "Tree_Leafy_10_Trunk_5d4e47",
+   "Tree_Leafy_10_Trunk_6e584d"
+  ]
+ },
+ "Tree_Leafy_11": {
+  "Source": "LowPoly_Tree_Collection_01 #122",
+  "Kind": "Leafy",
+  "Triangles": 1066,
+  "Parts": 4,
+  "HeightM": 6.794,
+  "CrownRadiusM": 2.768,
+  "TrunkTriangles": 506,
+  "PartNames": [
+   "Tree_Leafy_11_Leaf_40a142",
+   "Tree_Leafy_11_Leaf_42b945",
+   "Tree_Leafy_11_Trunk_614f45",
+   "Tree_Leafy_11_Trunk_725e57"
+  ]
+ },
+ "Tree_Leafy_12": {
+  "Source": "LowPoly_Tree_Collection_01 #131",
+  "Kind": "Leafy",
+  "Triangles": 606,
+  "Parts": 6,
+  "HeightM": 4.807,
+  "CrownRadiusM": 2.726,
+  "TrunkTriangles": 306,
+  "PartNames": [
+   "Tree_Leafy_12_Leaf_257b3e",
+   "Tree_Leafy_12_Leaf_269046",
+   "Tree_Leafy_12_Leaf_369b55",
+   "Tree_Leafy_12_Trunk_784d3c",
+   "Tree_Leafy_12_Trunk_8a5742",
+   "Tree_Leafy_12_Trunk_986550"
+  ]
+ },
+ "Tree_Leafy_13": {
+  "Source": "LowPoly_Tree_Collection_01 #133",
+  "Kind": "Leafy",
+  "Triangles": 606,
+  "Parts": 6,
+  "HeightM": 4.76,
+  "CrownRadiusM": 2.818,
+  "TrunkTriangles": 306,
+  "PartNames": [
+   "Tree_Leafy_13_Leaf_5c9b40",
+   "Tree_Leafy_13_Leaf_62b83d",
+   "Tree_Leafy_13_Leaf_6fbe4b",
+   "Tree_Leafy_13_Trunk_855541",
+   "Tree_Leafy_13_Trunk_966753",
+   "Tree_Leafy_13_Trunk_ab684d"
+  ]
+ },
+ "Tree_Leafy_14": {
+  "Source": "LowPoly_Tree_Collection_01 #135",
+  "Kind": "Leafy",
+  "Triangles": 498,
+  "Parts": 5,
+  "HeightM": 6.012,
+  "CrownRadiusM": 3.276,
+  "TrunkTriangles": 306,
+  "PartNames": [
+   "Tree_Leafy_14_Leaf_4f9630",
+   "Tree_Leafy_14_Leaf_5aa63a",
+   "Tree_Leafy_14_Leaf_6bb848",
+   "Tree_Leafy_14_Trunk_895641",
+   "Tree_Leafy_14_Trunk_966652"
+  ]
+ }
+}

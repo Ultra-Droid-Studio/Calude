@@ -420,7 +420,7 @@ end
 -- kaynakları aynen kalır, görünmez olur. Model fizikteki dingil mesafesine ölçeklenir; görünür tekerlekler modelin kendi
 -- oranındadır ve yere değecek kadar alçakta durur (fizik tekerleği modelinkinden büyük). Teker görselleri mafsala
 -- Motor6D ile bağlıdır: direksiyon ve süspansiyonla hareket eder, dönüşü istemci oynatır (VehicleVisualsController).
-local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPaint: boolean): boolean
+local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPaint: boolean, wheelNames: { string }?): boolean
 	local info = CarModelKit.Get(name)
 	if not info then
 		return false
@@ -438,7 +438,7 @@ local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPa
 	end
 	chassis.Transparency = 1
 	local knuckles = {}
-	for _, w in { "FL", "FR", "RL", "RR" } do
+	for _, w in (wheelNames or { "FL", "FR", "RL", "RR" }) do
 		local wheel = model:FindFirstChild("Wheel_" .. w)
 		if wheel and wheel:IsA("BasePart") then
 			wheel.Transparency = 1
@@ -453,9 +453,11 @@ local function dressWithModel(ctx: Ctx, name: string, colorGiven: boolean, ownPa
 	-- renk verilmediyse bazen modelin kendi rengi (CarModelConfig.OriginalPaintChance)
 	local paint = if ownPaint then nil elseif colorGiven then ctx.Color else CarModelKit.RandomPaint({ ctx.Color }, ctx.Rng)
 	CarModelKit.Build(info, { Frame = frame, Scale = s, Parent = model, Body = chassis, Wheels = knuckles, Paint = paint })
-	-- Koltuk: oturan karakterin başı (~3.4 stud) tavanın altında kalsın
-	local roof = ctx.yW - drop + info.RoofY * s
-	ctx.SeatDrop = math.max((ctx.yTop - 1.0) - (roof - 3.4), 0)
+	-- Koltuk: oturan karakterin başı (~3.4 stud) tavanın altında kalsın (motosiklette tavan yok)
+	if not wheelNames then
+		local roof = ctx.yW - drop + info.RoofY * s
+		ctx.SeatDrop = math.max((ctx.yTop - 1.0) - (roof - 3.4), 0)
+	end
 	model:SetAttribute("BodyModel", name)
 	return true
 end
@@ -543,6 +545,11 @@ function VehicleFactory.Build(defId: string, cframe: CFrame, options: { Color: C
 		local styleFn = BikeStyles[def.Style] or BikeStyles.standard
 		styleFn(ctx, fk)
 		wheels = { "F", "R" }
+		-- 3D motosiklet modeli (CarModelConfig): kutu gövde görünmez olur, fizik / gidon tutamakları aynen kalır
+		local bodyModel = if opts.BodyModel and CarModelKit.Get(opts.BodyModel) then opts.BodyModel else CarModelKit.Pick(defId, rng, false)
+		if bodyModel then
+			dressWithModel(ctx, bodyModel, opts.Color ~= nil, opts.OwnPaint == true, wheels)
+		end
 	else
 		local hx, hz = def.Track / 2, def.Wheelbase / 2
 		local frontDriven = def.Drive == "FWD" or def.Drive == "AWD"
@@ -575,7 +582,7 @@ function VehicleFactory.Build(defId: string, cframe: CFrame, options: { Color: C
 		seat.CFrame = chassis.CFrame * CFrame.new(s.X, seatY, s.Z)
 		seat.Color = DARK
 		seat.Material = if isBike then M.Leather else M.Fabric
-		seat.Transparency = if isBike then 0 else 1
+		seat.Transparency = if isBike and not model:GetAttribute("BodyModel") then 0 else 1 -- modelin kendi selesi var
 		seat.Massless = true
 		seat.CanCollide = false
 		seat.CollisionGroup = VehicleFactory.BodyGroup

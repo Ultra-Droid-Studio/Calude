@@ -3,7 +3,7 @@
 car_refine.py — Car pack stage 2: smoother look for the 12 cars WITHOUT changing their shape or their details.
 
 Input : assets/cars/SOLARA_Cars_base.glb  (the original look, written by cosmo_cars_convert.py)
-Output: assets/cars/SOLARA_Cars.glb       (what the game uploads), assets/cars/cars.json (updated),
+Output: assets/cars/SOLARA_Cars_cosmo.glb (previous car set; was the game file), assets/cars/cars_cosmo.json,
         docs/cars_refine_preview.png      (before / after, smooth-shaded software render)
 
 What changes
@@ -37,8 +37,9 @@ import cosmo_cars_convert as C  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE_GLB = os.path.join(ROOT, "assets", "cars", "SOLARA_Cars_base.glb")
-OUT_GLB = os.path.join(ROOT, "assets", "cars", "SOLARA_Cars.glb")
-OUT_JSON = os.path.join(ROOT, "assets", "cars", "cars.json")
+OUT_GLB = os.path.join(ROOT, "assets", "cars", "SOLARA_Cars_cosmo.glb")  # previous car set; the game file is now
+# written by tools/lowpoly_cars_convert.py (which keeps the police car Patrulla from this file)
+OUT_JSON = os.path.join(ROOT, "assets", "cars", "cars_cosmo.json")
 OUT_PREVIEW = os.path.join(ROOT, "docs", "cars_refine_preview.png")
 
 CREASE = 50.0  # degrees: flat body corners are smoothed with neighbours closer than this (box edges stay sharp)

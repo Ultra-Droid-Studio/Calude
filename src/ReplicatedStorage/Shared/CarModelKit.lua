@@ -38,11 +38,11 @@ local function parseName(name: string, modelName: string): (string?, string?, Co
 	end
 	local hex = string.match(n, "_(%x%x%x%x%x%x)")
 	local color = if hex then Color3.fromHex(hex) else nil
-	local wheel, kind = string.match(n, "^Wheel_(%u%u)_(%a+)")
+	local wheel, kind = string.match(n, "^Wheel_(%u%u?)_(%a+)") -- FL/FR/RL/RR (araba) ya da F/R (motosiklet)
 	if wheel then
 		return kind, wheel, color
 	end
-	local role = string.match(n, "^(%a+)")
+	local role = string.match(n, "^(%a+%d?)") -- "Paint2" da (rakamsız desen onu "Paint" sanıyordu)
 	if role and Config.Roles[role] then
 		return role, nil, color
 	end
@@ -71,11 +71,14 @@ function CarModelKit.Get(name: string)
 		return nil
 	end
 	local entries = {}
-	local wheelParts = { FL = {}, FR = {}, RL = {}, RR = {} }
+	local wheelParts = { FL = {}, FR = {}, RL = {}, RR = {}, F = {}, R = {} }
 	local tires = {}
 	local paintColor, paint2Color = nil, nil
+	local ref: BasePart? = nil -- motosiklet: orijinin 1 m üstündeki küçük ayar parçası (iki teker yukarıyı söylemez)
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and string.find(d.Name, "_Ref_", 1, true) then
+			ref = d
+		elseif d:IsA("BasePart") then
 			local role, wheel, color = parseName(d.Name, name)
 			if role then
 				table.insert(entries, { Template = d, Role = role, Wheel = wheel, Color = color })
@@ -93,15 +96,22 @@ function CarModelKit.Get(name: string)
 			end
 		end
 	end
-	for _, w in WHEELS do
+	local bike = #wheelParts.F > 0 and #wheelParts.R > 0 and #wheelParts.FL == 0
+	local list = if bike then { "F", "R" } else WHEELS
+	for _, w in list do
 		if #wheelParts[w] == 0 then
 			warnOnce(name, name, "modelinde Wheel_" .. w .. "_* parçası yok; kutu görünüm kullanılacak.")
 			cache[name] = false
 			return nil
 		end
 	end
+	if bike and not ref then
+		warnOnce(name, name, "motosiklet modelinde _Ref_ ayar parçası yok; kutu görünüm kullanılacak.")
+		cache[name] = false
+		return nil
+	end
 	local centers = {}
-	for _, w in WHEELS do
+	for _, w in list do
 		-- teker merkezi: tekerin parçalarının ortak sınır kutusunun ortası
 		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 		for _, p in wheelParts[w] do
@@ -117,20 +127,36 @@ function CarModelKit.Get(name: string)
 		end
 		centers[w] = (lo + hi) / 2
 	end
-	local front = ((centers.FL + centers.FR) - (centers.RL + centers.RR)) / 2
-	local right = ((centers.FR - centers.FL) + (centers.RR - centers.RL)) / 2
-	if front.Magnitude < 1e-3 or right.Magnitude < 1e-3 then
-		warnOnce(name, name, "modelinin tekerlek konumları okunamadı.")
-		cache[name] = false
-		return nil
+	local front, right, origin, up, f, r
+	if bike then
+		front = centers.F - centers.R
+		origin = (centers.F + centers.R) / 2
+		local upRaw = (ref :: BasePart).Position - origin
+		if front.Magnitude < 1e-3 or upRaw.Magnitude < 1e-3 then
+			warnOnce(name, name, "motosiklet modelinin teker / ayar konumları okunamadı.")
+			cache[name] = false
+			return nil
+		end
+		f = front.Unit
+		up = (upRaw - f * upRaw:Dot(f)).Unit
+		r = f:Cross(up).Unit
+		right = Vector3.zero
+	else
+		front = ((centers.FL + centers.FR) - (centers.RL + centers.RR)) / 2
+		right = ((centers.FR - centers.FL) + (centers.RR - centers.RL)) / 2
+		if front.Magnitude < 1e-3 or right.Magnitude < 1e-3 then
+			warnOnce(name, name, "modelinin tekerlek konumları okunamadı.")
+			cache[name] = false
+			return nil
+		end
+		f = front.Unit
+		r = (right - f * right:Dot(f)).Unit
+		up = r:Cross(f).Unit
+		origin = (centers.FL + centers.FR + centers.RL + centers.RR) / 4
 	end
-	local f = front.Unit
-	local r = (right - f * right:Dot(f)).Unit
-	local up = r:Cross(f).Unit
-	local origin = (centers.FL + centers.FR + centers.RL + centers.RR) / 4
 	local frame = CFrame.fromMatrix(origin, r, up) -- LookVector = ön
 	-- teker yarıçapı: ön sol lastiğin dikey yüksekliğinin yarısı (lastiğin en alt noktası yere değsin)
-	local tire = tires.FL or wheelParts.FL[1]
+	local tire = if bike then (tires.F or wheelParts.F[1]) else (tires.FL or wheelParts.FL[1])
 	local tireLo, tireHi = math.huge, -math.huge
 	do
 		local h = tire.Size / 2

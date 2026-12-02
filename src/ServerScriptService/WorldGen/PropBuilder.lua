@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapDefinitions = require(ReplicatedStorage.Shared.MapDefinitions)
 local Config = require(ReplicatedStorage.Shared.Config)
 local StreetLights = require(script.Parent.StreetLights) -- 3D sokak lambaları (KMB3D, CC-BY-4.0), içe aktarıldıysa
+local TreeModels = require(script.Parent.TreeModels) -- 3D low-poly ağaçlar (kullanıcının paketi), içe aktarıldıysa
 
 local PropBuilder = {}
 
@@ -43,6 +44,9 @@ end
 
 function Props.tree(kit, folder, cf: CFrame, p)
 	local rng = Random.new(math.floor(p.X * 7 + p.Z * 13))
+	if TreeModels.Place(kit, folder, cf, p, rng) then
+		return
+	end
 	if p.Extra == "pine" then
 		local h = rng:NextNumber(14, 22)
 		kit:Cylinder(folder, h * 0.4, 1.4, cf * CFrame.new(0, h * 0.2, 0), rgb(96, 70, 48), M.Wood, { CastShadow = false })
