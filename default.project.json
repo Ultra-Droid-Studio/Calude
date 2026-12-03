@@ -1,0 +1,64 @@
+{
+  "name": "SOLARA",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Modules": {
+        "$path": "src/ReplicatedStorage/Modules",
+        "$ignoreUnknownInstances": true
+      },
+      "Shared": {
+        "$path": "src/ReplicatedStorage/Shared",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "ServerBootstrap": {
+        "$path": "src/ServerScriptService/ServerBootstrap.server.lua"
+      },
+      "Services": {
+        "$path": "src/ServerScriptService/Services",
+        "$ignoreUnknownInstances": true
+      },
+      "Testing": {
+        "$path": "src/ServerScriptService/Testing",
+        "$ignoreUnknownInstances": true
+      },
+      "Vehicles": {
+        "$path": "src/ServerScriptService/Vehicles",
+        "$ignoreUnknownInstances": true
+      },
+      "WorldGen": {
+        "$path": "src/ServerScriptService/WorldGen",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "Ambient": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Ambient",
+          "$ignoreUnknownInstances": true
+        },
+        "ClientBootstrap": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua"
+        },
+        "Controllers": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers",
+          "$ignoreUnknownInstances": true
+        },
+        "FrontEnd": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/FrontEnd",
+          "$ignoreUnknownInstances": true
+        },
+        "Vehicles": {
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Vehicles",
+          "$ignoreUnknownInstances": true
+        }
+      }
+    }
+  }
+}
